@@ -1,7 +1,7 @@
 import { Component, type ReactNode, useLayoutEffect, useRef } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { OrthographicCamera } from 'three'
-import { Bop, StageDecor } from '../characters/ProceduralCharacter'
+import { Bop } from '../characters/ProceduralCharacter'
 import { Leo } from '../characters/Leo'
 import { Zora } from '../characters/Zora'
 import { useLab } from '../store/labStore'
@@ -23,9 +23,9 @@ function CameraFit() {
   useLayoutEffect(() => {
     if (!(camera instanceof OrthographicCamera)) return
     // Keep the stage fixed while the player moves. Reserve room for a jump and a sidestep.
-    camera.zoom = Math.min(size.width / 5.15, size.height / 3.66)
-    camera.position.set(0, 2.40, 7)
-    camera.lookAt(0, 1.36, 0)
+    camera.zoom = Math.min(size.width / 4.2, size.height / 3.78)
+    camera.position.set(0, 2.05, 7)
+    camera.lookAt(0, 1.48, 0)
     camera.updateProjectionMatrix()
   }, [camera, size])
   return null
@@ -68,7 +68,10 @@ export function CharacterStage({ engine }: { engine: MotionEngine }) {
           shadow-mapSize={[1024, 1024]} shadow-camera-left={-3.2} shadow-camera-right={3.2}
           shadow-camera-top={3.2} shadow-camera-bottom={-3.2} shadow-normalBias={0.024} />
         <directionalLight position={[3, 3.7, -3]} color="#c9b4ff" intensity={2.2} />
-        <StageDecor />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.005, 0]} receiveShadow>
+          <planeGeometry args={[200, 200]} />
+          <shadowMaterial transparent opacity={0.4} />
+        </mesh>
         {character === 'Leo' ? <Leo engine={engine} /> : character === 'Zora' ? <Zora engine={engine} /> : <Bop engine={engine} />}
         <MagicBurst />
       </Canvas>

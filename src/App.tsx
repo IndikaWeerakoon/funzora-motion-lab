@@ -1,10 +1,9 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import {
-  Camera, ChevronLeft, Expand, Grid2X2, Maximize, Minimize, ScanLine,
+  Box, Camera, ChevronLeft, Expand, Grid2X2, Maximize, Minimize, ScanLine,
   ShieldCheck, Smile, Sparkles, Square, Video,
 } from 'lucide-react'
 import { useCamera } from './camera/useCamera'
-import { Brand } from './components/Brand'
 import { Controls } from './components/Controls'
 import { Performance } from './components/Performance'
 import { gestureLabels } from './gestures/recognizer'
@@ -98,112 +97,87 @@ export default function App() {
     }
   }
 
+  const cameraButton = <button className={`button ${running ? 'stop-button' : 'primary-button'}`} type="button"
+    onClick={() => running ? camera.stop() : void camera.start()}>
+    {running ? <Square size={15} aria-hidden="true" /> : <Video size={17} aria-hidden="true" />}
+    {running ? 'Stop camera' : 'Start camera'}
+  </button>
+  const avatars = [
+    { name: 'Leo', kind: 'Lion', preview: 'leo-preview.webp' },
+    { name: 'Zora', kind: 'Tiger', preview: 'zora-preview.webp' },
+    { name: 'Bop', kind: 'Robot', preview: 'bop-preview.webp' },
+  ] as const
+
   return <div className={characterOnly ? 'app character-only' : 'app'}>
-    <Brand />
-    <main className="lab">
-      <section className="intro" aria-labelledby="lab-title">
-        <div>
-          <span className="eyebrow"><Sparkles size={15} aria-hidden="true" /> Magic Mirror</span>
-          <h1 id="lab-title">Motion <span>Lab</span></h1>
-          <p>Move your body and bring a Funzora friend to life.</p>
-        </div>
-        <div className="intro-actions">
-          <button ref={characterButton} className="button outline-button" type="button" onClick={() => useLab.setState({ characterOnly: true })}>
-            <Expand size={17} aria-hidden="true" /> Character only
-          </button>
-          <button className="button outline-button" type="button" onClick={toggleFullscreen}>
-            {fullscreen ? <Minimize size={17} aria-hidden="true" /> : <Maximize size={17} aria-hidden="true" />}
-            {fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-          </button>
-        </div>
-      </section>
-      {fullscreenError && <p className="notice fullscreen-notice" role="alert">{fullscreenError}</p>}
-      <div className="character-toolbar">
-        <button ref={labButton} className="button outline-button" type="button" onClick={() => useLab.setState({ characterOnly: false })}>
-          <ChevronLeft size={17} aria-hidden="true" /> Lab view
+    <header className="topbar">
+      {characterOnly ? <button ref={labButton} className="button" type="button" onClick={() => useLab.setState({ characterOnly: false })}>
+        <ChevronLeft size={17} /> Lab view
+      </button> : <div className="identity">
+        <img src={`${import.meta.env.BASE_URL}favicon.png`} alt="" />
+        <h1><span>Funzora</span> Motion Lab</h1>
+      </div>}
+      <div className="topbar-actions">
+        <span className="privacy"><ShieldCheck size={15} /> On-device processing</span>
+        {characterOnly ? cameraButton : <button ref={characterButton} className="button" type="button" onClick={() => useLab.setState({ characterOnly: true })}>
+          <Expand size={16} /> Character only
+        </button>}
+        <button className="button" type="button" onClick={toggleFullscreen}>
+          {fullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
+          {fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
         </button>
-        <div className="character-toolbar-actions">
-          <Status label={cameraLabel} active={cameraOpen} />
-          <button className="button outline-button" type="button" onClick={() => running ? camera.stop() : void camera.start()}>
-            {running ? <Square size={15} aria-hidden="true" /> : <Video size={16} aria-hidden="true" />}
-            {running ? 'Stop camera' : 'Start camera'}
-          </button>
-          <button className="button outline-button" type="button" onClick={toggleFullscreen}>
-            {fullscreen ? <Minimize size={16} aria-hidden="true" /> : <Maximize size={16} aria-hidden="true" />}
-            <span className="fullscreen-text">{fullscreen ? 'Exit fullscreen' : 'Fullscreen'}</span>
-          </button>
-        </div>
       </div>
-      <section className="workspace" aria-label="Motion monitors and character stage">
-        <article className="panel camera-panel" aria-hidden={characterOnly}>
-          <header className="panel-header">
-            <h2><span className="panel-icon"><Video size={17} aria-hidden="true" /></span> Camera</h2>
-            <Status label={cameraLabel} active={cameraOpen} alert={cameraStatus === 'error'} />
-          </header>
-          <div className="panel-display camera-display">
+    </header>
+    {(error || fullscreenError) && <p className="notice" role="alert">{error || fullscreenError}</p>}
+    <main className="workspace">
+      <aside className="tracking-sidebar surface" aria-label="Tracking" hidden={characterOnly}>
+        <header className="surface-header"><h2><ScanLine size={17} /> Tracking</h2></header>
+        <div className="tracking-content">
+          <div className="section-label"><h3>Camera</h3><Status label={cameraLabel} active={cameraOpen} alert={cameraStatus === 'error'} /></div>
+          <div className="camera-display">
             <video ref={camera.videoRef} muted playsInline autoPlay
               className={`${mirrored ? 'mirrored' : ''} ${cameraOpen ? 'visible-video' : ''}`} aria-label="Local webcam preview" />
             {cameraOpen && <span className="preview-live"><i /> LIVE</span>}
-            <div className="viewfinder" aria-hidden="true"><i /><i /><i /><i /></div>
             {!cameraOpen && <div className="camera-placeholder">
-              <span className="camera-icon"><Camera size={29} strokeWidth={1.65} aria-hidden="true" /></span>
-              <strong>{busy ? 'Waiting for permission' : 'Camera is off'}</strong>
-              <span>{busy ? 'Allow access in your browser to continue.' : 'Start your camera to begin tracking.'}</span>
+              <Camera size={24} strokeWidth={1.5} aria-hidden="true" />
+              <span>{busy ? 'Waiting for permission' : 'Preview off'}</span>
             </div>}
           </div>
-          <footer className="panel-footer">
-            <button className={`button ${running ? 'stop-button' : 'primary-button'}`} type="button" tabIndex={characterOnly ? -1 : 0}
-              onClick={() => running ? camera.stop() : void camera.start()}>
-              {running ? <Square size={15} aria-hidden="true" /> : <Video size={17} aria-hidden="true" />}
-              {running ? 'Stop camera' : 'Start camera'}
-            </button>
-          </footer>
-        </article>
-        <article className="panel skeleton-panel" aria-hidden={characterOnly}>
-          <header className="panel-header">
-            <h2><span className="panel-icon blue"><ScanLine size={17} aria-hidden="true" /></span> Skeleton</h2>
-            <Status label={tracking === 'tracking' ? 'Live' : tracking === 'lost' ? 'Lost' : tracking === 'calibrating' ? 'Calibrating' : 'Standby'}
-              active={tracking === 'tracking'} alert={tracking === 'lost'} />
-          </header>
-          <div className="panel-display skeleton-display">
-            <SkeletonView engine={engine} videoRef={camera.videoRef} />
-          </div>
-          <footer className="panel-footer skeleton-footer"><Grid2X2 size={15} aria-hidden="true" /> 33 body landmarks{holistic && cameraStatus === 'on' && ' · Hands ' + palms + '/2'}</footer>
-        </article>
-        <article className="panel character-panel">
-          <header className="panel-header">
-            <h2><span className="panel-icon pink"><Sparkles size={17} aria-hidden="true" /></span> 3D Character</h2>
-            <Status label={trackingLabels[tracking]} active={tracking === 'tracking'} alert={tracking === 'lost'} />
-          </header>
-          <div className="panel-display character-display">
-            <Stage engine={engine} />
-            <div className="character-picker" role="group" aria-label="Choose a character">
-              {(['Leo', 'Zora', 'Bop'] as const).map((name) =>
-                <button type="button" key={name} aria-pressed={name === character}
-                  onClick={() => useLab.setState({ character: name })}>{name}</button>)}
-            </div>
-            <ExpressionControl />
-            {event && <div className="gesture-badge" key={event.time}><Sparkles size={19} aria-hidden="true" /> {gestureLabels[event.gesture]}</div>}
-          </div>
-          <footer className="panel-footer stage-footer"><Sparkles size={15} aria-hidden="true" />
-            {cameraStatus === 'starting' ? 'Loading local pose tracking…' :
-              face === 'unavailable' ? 'Facial expressions are unavailable. Body tracking can still run.' :
-              face === 'live' && tracking !== 'tracking' ? 'Try a smile or a wink. Step back to mirror your whole body.' :
-              tracking === 'calibrating' ? 'Stand comfortably and hold still for a moment.' :
-              tracking === 'lost' ? `Step back into view so ${character} can find you.` :
-              face === 'searching' ? 'Face the camera in good light and try moving a little closer.' :
-              face === 'live' ? 'Try a wink, a big smile or a surprised face.' :
-              tracking === 'tracking' ? 'Try waving, jumping or clapping for a surprise.' :
-              'Once the camera is on, step back so your whole body fits.'}
-          </footer>
-        </article>
+          <div className="section-label"><h3>Skeleton</h3><span>33 landmarks{holistic && cameraOpen && ` · Hands ${palms}/2`}</span></div>
+          <div className="skeleton-display"><SkeletonView engine={engine} videoRef={camera.videoRef} /></div>
+          <Controls camera={camera} engine={engine} />
+          {debug && <Performance />}
+        </div>
+        <div className="camera-action">{cameraButton}</div>
+      </aside>
+
+      <section className="stage surface" aria-label="3D character stage">
+        <header className="surface-header">
+          <h2><Box size={17} /> Viewport <span className="stage-character">{character}</span></h2>
+          <Status label={trackingLabels[tracking]} active={tracking === 'tracking'} alert={tracking === 'lost'} />
+        </header>
+        <div className="character-display">
+          <Stage engine={engine} />
+          <div className="viewport-toolbar"><ExpressionControl /></div>
+          {event && <div className="gesture-badge" key={event.time}><Sparkles size={19} /> {gestureLabels[event.gesture]}</div>}
+        </div>
+        <div className="stage-footer"><span><i /> {cameraLabel}</span><span>
+          {tracking === 'calibrating' ? 'Stand still with your feet visible' :
+            tracking === 'lost' ? 'Step back into view' :
+            face === 'unavailable' ? 'Facial expressions unavailable' :
+            cameraOpen && tracking !== 'tracking' ? 'Keep your whole body in frame' : 'Magic Mirror'}
+        </span></div>
       </section>
-      {error && <p className="notice" role="alert">{error}</p>}
-      <div className="lab-details">
-        <Controls camera={camera} engine={engine} />
-        {debug && <Performance />}
-        <footer className="site-footer"><ShieldCheck size={15} aria-hidden="true" /> Camera footage is processed on this device and is never recorded or uploaded.</footer>
-      </div>
+
+      <aside className="library surface" aria-label="Character library" hidden={characterOnly}>
+        <header className="surface-header"><h2><Grid2X2 size={17} /> Characters</h2><span className="library-count">{avatars.length}</span></header>
+        <div className="avatar-list">
+          {avatars.map(({ name, kind, preview }) => <button type="button" className="avatar-card" key={name}
+            aria-pressed={name === character} onClick={() => useLab.setState({ character: name })}>
+            <img src={`${import.meta.env.BASE_URL}characters/${preview}`} alt="" />
+            <span className="avatar-meta"><strong>{name}</strong><span>{kind}</span></span>
+          </button>)}
+        </div>
+      </aside>
     </main>
   </div>
 }
